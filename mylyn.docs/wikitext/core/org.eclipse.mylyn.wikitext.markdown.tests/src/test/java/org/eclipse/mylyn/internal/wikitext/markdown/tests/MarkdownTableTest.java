@@ -9,9 +9,12 @@
  *******************************************************************************/
 package org.eclipse.mylyn.internal.wikitext.markdown.tests;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.util.List;
 
 import org.eclipse.mylyn.wikitext.parser.DocumentBuilder.BlockType;
+import org.eclipse.mylyn.wikitext.parser.DocumentBuilder.SpanType;
 import org.eclipse.mylyn.wikitext.toolkit.RecordingDocumentBuilder.Event;
 import org.junit.jupiter.api.Test;
 
@@ -77,6 +80,61 @@ public class MarkdownTableTest extends MarkdownLanguageTestBase {
 
 		// The trailing line is a paragraph...
 		assertBlockContains(events, BlockType.PARAGRAPH, "After the table");
+	}
+
+	@Test
+	public void testCodeSpanLocationInTable() {
+		String markup = """
+				| name | `h1` | `h2` |
+				|---|---|---|
+				| path | `c1` (`c2`) | `c3` |""";
+
+		assertCodeSpanLocations(markup, "`h1`", "`h2`", "`c1`", "`c2`", "`c3`");
+	}
+
+	@Test
+	public void testCodeSpanLocationInParagraphWithPipe() {
+		String markup = """
+				`|`.
+				`z`""";
+
+		List<Event> events = parseToEvents(markup);
+
+		assertEquals(0, events.stream().filter(e -> e.blockType == BlockType.TABLE).count());
+		assertCodeSpanLocations(markup, "`|`", "`z`");
+	}
+
+	@Test
+	public void testLineWithPipeWithoutDelimiterRowIsParagraph() {
+		parseAndAssert("""
+				a | b
+				c""", "<p>a | b\nc</p>");
+	}
+
+	@Test
+	public void testUnderlinedHeadingWithPipe() {
+		parseAndAssert("""
+				a | b
+				---""", "<h2 id=\"a-b\">a | b</h2>");
+	}
+
+	@Test
+	public void testEscapedPipeInCodeSpanInTableCell() {
+		List<Event> events = parseToEvents("""
+				| a |
+				|---|
+				| `b \\| c` |""");
+
+		assertCell(events, BlockType.TABLE_CELL_NORMAL, "b | c");
+	}
+
+	private void assertCodeSpanLocations(String markup, String... expectedCodeSpans) {
+		List<String> codeSpans = parseToEvents(markup).stream()
+				.filter(e -> e.spanType == SpanType.CODE)
+				.map(e -> markup.substring(e.locator.getDocumentOffset(),
+						e.locator.getLineDocumentOffset() + e.locator.getLineSegmentEndOffset()))
+				.toList();
+		assertEquals(List.of(expectedCodeSpans), codeSpans);
 	}
 
 	private void assertCell(List<Event> events, BlockType cellType, String expectedText) {

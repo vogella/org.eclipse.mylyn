@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2007, 2024 David Green and others.
+ * Copyright (c) 2007, 2026 David Green and others.
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License v2.0
  * which accompanies this distribution, and is available at
@@ -57,6 +57,20 @@ public class FastMarkupPartitionerTest extends AbstractDocumentTest {
 				# a
 
 				h2. a""");
+
+		partitioner.connect(document);
+		document.setDocumentPartitioner(partitioner);
+	}
+
+	@Test
+	public void testMarkdownCodeSpanAfterLineWithPipe() {
+		IDocument document = new Document();
+		FastMarkupPartitioner partitioner = new FastMarkupPartitioner();
+		partitioner.setMarkupLanguage(new MarkdownLanguage());
+
+		document.set("""
+				`|`.
+				`z`""");
 
 		partitioner.connect(document);
 		document.setDocumentPartitioner(partitioner);
